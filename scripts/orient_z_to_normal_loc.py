@@ -4,7 +4,7 @@
 # heap3d@gmail.com
 # --------------------------------
 # modo python
-# placxe locator at mesh center and orient z-axis to selection normal
+# place locator at mesh center and orient z-axis to selection normal
 # ================================
 
 import modo

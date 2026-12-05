@@ -473,6 +473,60 @@ def create_oriented_z_axis_to_normal_locator(mesh: modo.Mesh, selection_mode: st
     return result_loc
 
 
+def match_z_axis(source: modo.Item, target: modo.Item):
+    if not source or not target:
+        raise TypeError('Source or target item is None.')
+
+    selection_loc = modo.Scene().addItem(itype=c.LOCATOR_TYPE, name=SELECTION_LOC)
+    parent_items_to((selection_loc,), target, inplace=False)
+    parent_items_to((selection_loc,), None, inplace=True)
+
+    source_parent = source.parent
+    source_parent_index = get_parent_index(source)
+
+    original_loc = modo.Scene().addItem(itype=c.LOCATOR_TYPE, name=ORIGINAL_LOC)
+    reset_loc = modo.Scene().addItem(itype=c.LOCATOR_TYPE, name=RESET_LOC)
+    parent_items_to((original_loc, reset_loc), source, inplace=False)
+    parent_items_to((original_loc, reset_loc), None, inplace=True)
+
+    parent_items_to((source, target), reset_loc, inplace=True)
+    reset_loc.select(replace=True)
+    lx.eval('transform.reset all')
+
+    match_pos(selection_loc, source)
+
+    normal_direction_loc = modo.Scene().addItem(itype=c.LOCATOR_TYPE, name=NORMAL_DIRECTION_LOC)
+    parent_items_to((normal_direction_loc,), selection_loc, inplace=False)
+    normal_direction_loc.select(replace=True)
+    lx.eval('transform.channel pos.Y 0.1')
+    parent_items_to((normal_direction_loc,), None, inplace=True)
+
+    center_loc = modo.Scene().addItem(itype=c.LOCATOR_TYPE, name=CENTER_LOC)
+    center_loc.select(replace=True)
+    normal_direction_loc.select()
+    lx.eval('constraintDirection')
+    lx.eval('item.channel chanModify$up.X 0.0')
+    lx.eval('item.channel chanModify$up.Y 0.0')
+    lx.eval('item.channel chanModify$up.Z 1.0')
+
+    result_loc = modo.Scene().addItem(itype=c.LOCATOR_TYPE, name=f'{RESULT_LOC_NAME_PREFIX}{source.name}')
+    parent_items_to((result_loc,), center_loc, inplace=False)
+    parent_items_to((result_loc,), reset_loc, inplace=True)
+
+    parent_items_to((reset_loc,), original_loc, inplace=False)
+    parent_items_to((result_loc,), None, inplace=True)
+    parent_items_to((source,), result_loc, inplace=False)
+    parent_items_to((source,), None, inplace=True)
+
+    remove_if_exist(normal_direction_loc, True)
+    remove_if_exist(selection_loc, True)
+    remove_if_exist(center_loc, True)
+    remove_if_exist(original_loc, True)
+    remove_if_exist(result_loc, True)
+
+    parent_items_to((source,), source_parent, index=source_parent_index, inplace=True)
+
+
 def align_pos_x(mesh: modo.Mesh, selection_mode: str) -> modo.Mesh:
     selection_loc = create_loc_at_selection(mesh, selection_mode, name=SELECTION_LOC)
     center_loc = modo.Scene().addItem(itype=c.LOCATOR_TYPE, name=CENTER_LOC)
